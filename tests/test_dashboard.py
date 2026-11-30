@@ -32,7 +32,7 @@ class DashboardTest(unittest.TestCase):
             {"ts": "2026-09-30T10:00:00+00:00", "event": "start", "run": "older", "task": "old task", "agent": "codex"},
             {"ts": "2026-09-30T10:01:00+00:00", "event": "note", "run": "older", "text": "decision"},
             {"ts": "2026-09-30T10:05:00+00:00", "event": "end", "run": "older", "status": "done", "verified": ["tests pass"], "unverified": []},
-            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "newer", "task": "new task", "agent": "hermes"},
+            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "newer", "task": "new task", "agent": "pi"},
         )
 
         runs = load_runs(self.log)
@@ -51,7 +51,7 @@ class DashboardTest(unittest.TestCase):
 
     def test_page_escapes_run_text_and_says_telemetry_is_not_collected(self):
         self.write_events(
-            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "xss", "task": "<script>alert(1)</script>", "agent": "hermes"},
+            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "xss", "task": "<script>alert(1)</script>", "agent": "pi"},
             {"ts": "2026-10-01T10:01:00+00:00", "event": "end", "run": "xss", "status": "done", "verified": [], "unverified": []},
         )
 
@@ -62,7 +62,7 @@ class DashboardTest(unittest.TestCase):
 
     def test_current_focus_is_the_latest_focus_event(self):
         self.write_events(
-            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "r1", "task": "migrate billing", "agent": "hermes"},
+            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "r1", "task": "migrate billing", "agent": "pi"},
             {"ts": "2026-10-01T10:01:00+00:00", "event": "focus", "run": "r1", "text": "picking rollout strategy"},
             {"ts": "2026-10-01T10:02:00+00:00", "event": "focus", "run": "r1", "text": "wiring the flag now"},
         )
@@ -73,14 +73,14 @@ class DashboardTest(unittest.TestCase):
 
     def test_run_with_no_focus_event_has_none_current_focus(self):
         self.write_events(
-            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "r1", "task": "quick fix", "agent": "hermes"},
+            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "r1", "task": "quick fix", "agent": "pi"},
         )
 
         self.assertIsNone(load_runs(self.log)[0]["current_focus"])
 
     def test_detail_view_renders_the_focus_callout(self):
         self.write_events(
-            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "r1", "task": "migrate billing", "agent": "hermes"},
+            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "r1", "task": "migrate billing", "agent": "pi"},
             {"ts": "2026-10-01T10:01:00+00:00", "event": "focus", "run": "r1", "text": "<b>waiting</b> on rollout call"},
         )
 
@@ -91,9 +91,9 @@ class DashboardTest(unittest.TestCase):
 
     def test_table_row_shows_focus_hint_only_for_open_runs(self):
         self.write_events(
-            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "open-run", "task": "ongoing work", "agent": "hermes"},
+            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "open-run", "task": "ongoing work", "agent": "pi"},
             {"ts": "2026-10-01T10:01:00+00:00", "event": "focus", "run": "open-run", "text": "blocked on review"},
-            {"ts": "2026-10-01T09:00:00+00:00", "event": "start", "run": "closed-run", "task": "finished work", "agent": "hermes"},
+            {"ts": "2026-10-01T09:00:00+00:00", "event": "start", "run": "closed-run", "task": "finished work", "agent": "pi"},
             {"ts": "2026-10-01T09:01:00+00:00", "event": "focus", "run": "closed-run", "text": "stale focus text"},
             {"ts": "2026-10-01T09:02:00+00:00", "event": "end", "run": "closed-run", "status": "done"},
         )
@@ -106,7 +106,7 @@ class DashboardTest(unittest.TestCase):
 
     def test_page_shows_no_telemetry_banner_and_renders_title(self):
         self.write_events(
-            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "r1", "task": "plain run", "agent": "hermes"},
+            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "r1", "task": "plain run", "agent": "pi"},
             {"ts": "2026-10-01T10:01:00+00:00", "event": "end", "run": "r1", "status": "done", "verified": [], "unverified": []},
         )
 
@@ -125,10 +125,10 @@ class DashboardTest(unittest.TestCase):
 
     def test_run_with_telemetry_shows_cost_in_table_summary_and_detail(self):
         self.write_events(
-            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "r1", "task": "priced run", "agent": "hermes"},
+            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "r1", "task": "priced run", "agent": "pi"},
             {"ts": "2026-10-01T10:01:00+00:00", "event": "end", "run": "r1", "status": "done",
              "verified": [], "unverified": [],
-             "telemetry": {"source": "hermes", "tokens": {"input": 100, "output": 20, "cache_read": 0, "cache_write": 0},
+             "telemetry": {"source": "claude-code", "tokens": {"input": 100, "output": 20, "cache_read": 0, "cache_write": 0},
                            "cost_usd": 1.2345, "tool_calls": 7}},
         )
 
@@ -140,16 +140,16 @@ class DashboardTest(unittest.TestCase):
         self.assertIn("<th>Cost</th>", page)
 
         detail = render_page(load_runs(self.log), selected_id="r1")
-        self.assertIn("Telemetry · hermes", detail)
+        self.assertIn("Telemetry · claude-code", detail)
         self.assertIn("$1.2345", detail)
         self.assertIn("7", detail)
 
     def test_detail_shows_a_tool_mix_donut_when_telemetry_has_a_breakdown(self):
         self.write_events(
-            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "r1", "task": "run", "agent": "hermes"},
+            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "r1", "task": "run", "agent": "pi"},
             {"ts": "2026-10-01T10:01:00+00:00", "event": "end", "run": "r1", "status": "done",
              "verified": [], "unverified": [],
-             "telemetry": {"source": "hermes", "tokens": {}, "cost_usd": 0.5, "tool_calls": 5,
+             "telemetry": {"source": "claude-code", "tokens": {}, "cost_usd": 0.5, "tool_calls": 5,
                            "tool_breakdown": {"search_files": 3, "terminal": 2}}},
         )
 
@@ -162,10 +162,10 @@ class DashboardTest(unittest.TestCase):
 
     def test_detail_has_no_donut_when_telemetry_lacks_a_breakdown(self):
         self.write_events(
-            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "r1", "task": "run", "agent": "hermes"},
+            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "r1", "task": "run", "agent": "pi"},
             {"ts": "2026-10-01T10:01:00+00:00", "event": "end", "run": "r1", "status": "done",
              "verified": [], "unverified": [],
-             "telemetry": {"source": "hermes", "tokens": {}, "cost_usd": 0.5, "tool_calls": 0}},
+             "telemetry": {"source": "claude-code", "tokens": {}, "cost_usd": 0.5, "tool_calls": 0}},
         )
 
         detail = render_page(load_runs(self.log), selected_id="r1")
@@ -173,15 +173,15 @@ class DashboardTest(unittest.TestCase):
 
     def test_main_page_shows_aggregate_tool_mix_donut_across_runs(self):
         self.write_events(
-            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "a", "task": "a", "agent": "hermes"},
+            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "a", "task": "a", "agent": "pi"},
             {"ts": "2026-10-01T10:01:00+00:00", "event": "end", "run": "a", "status": "done",
              "verified": [], "unverified": [],
-             "telemetry": {"source": "hermes", "tokens": {}, "cost_usd": 0.1, "tool_calls": 2,
+             "telemetry": {"source": "claude-code", "tokens": {}, "cost_usd": 0.1, "tool_calls": 2,
                            "tool_breakdown": {"shell": 2}}},
-            {"ts": "2026-10-01T10:02:00+00:00", "event": "start", "run": "b", "task": "b", "agent": "hermes"},
+            {"ts": "2026-10-01T10:02:00+00:00", "event": "start", "run": "b", "task": "b", "agent": "pi"},
             {"ts": "2026-10-01T10:03:00+00:00", "event": "end", "run": "b", "status": "done",
              "verified": [], "unverified": [],
-             "telemetry": {"source": "hermes", "tokens": {}, "cost_usd": 0.1, "tool_calls": 1,
+             "telemetry": {"source": "claude-code", "tokens": {}, "cost_usd": 0.1, "tool_calls": 1,
                            "tool_breakdown": {"shell": 1}}},
         )
 
@@ -204,7 +204,7 @@ class DashboardTest(unittest.TestCase):
 
     def test_open_run_duration_cell_carries_data_for_client_side_ticking(self):
         self.write_events(
-            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "open1", "task": "still going", "agent": "hermes"},
+            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "open1", "task": "still going", "agent": "pi"},
         )
 
         page = render_page(load_runs(self.log))
@@ -215,7 +215,7 @@ class DashboardTest(unittest.TestCase):
 
     def test_activity_feed_shows_events_newest_first_across_runs(self):
         self.write_events(
-            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "a", "task": "task a", "agent": "hermes"},
+            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "a", "task": "task a", "agent": "pi"},
             {"ts": "2026-10-01T10:05:00+00:00", "event": "start", "run": "b", "task": "task b", "agent": "codex"},
             {"ts": "2026-10-01T10:06:00+00:00", "event": "note", "run": "a", "text": "found the bug"},
             {"ts": "2026-10-01T10:10:00+00:00", "event": "end", "run": "b", "status": "done", "verified": [], "unverified": []},
@@ -236,9 +236,9 @@ class DashboardTest(unittest.TestCase):
 
     def test_table_nests_subagent_run_under_its_parent(self):
         self.write_events(
-            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "parent1", "task": "parent task", "agent": "hermes"},
+            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "parent1", "task": "parent task", "agent": "pi"},
             {"ts": "2026-10-01T10:01:00+00:00", "event": "start", "run": "child1", "task": "child task",
-             "agent": "hermes", "parent_run_id": "parent1", "spawned_by": "delegate_task"},
+             "agent": "pi", "parent_run_id": "parent1", "spawned_by": "delegate_task"},
         )
 
         page = render_page(load_runs(self.log))
@@ -250,9 +250,9 @@ class DashboardTest(unittest.TestCase):
 
     def test_detail_shows_parent_link_and_self_report_banner_for_a_child_run(self):
         self.write_events(
-            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "parent1", "task": "parent task", "agent": "hermes"},
+            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "parent1", "task": "parent task", "agent": "pi"},
             {"ts": "2026-10-01T10:01:00+00:00", "event": "start", "run": "child1", "task": "child task",
-             "agent": "hermes", "parent_run_id": "parent1", "spawned_by": "delegate_task"},
+             "agent": "pi", "parent_run_id": "parent1", "spawned_by": "delegate_task"},
         )
 
         detail = render_page(load_runs(self.log), selected_id="child1")
@@ -264,9 +264,9 @@ class DashboardTest(unittest.TestCase):
 
     def test_detail_lists_child_runs_for_a_parent(self):
         self.write_events(
-            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "parent1", "task": "parent task", "agent": "hermes"},
+            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "parent1", "task": "parent task", "agent": "pi"},
             {"ts": "2026-10-01T10:01:00+00:00", "event": "start", "run": "child1", "task": "child task",
-             "agent": "hermes", "parent_run_id": "parent1", "spawned_by": "delegate_task"},
+             "agent": "pi", "parent_run_id": "parent1", "spawned_by": "delegate_task"},
         )
 
         detail = render_page(load_runs(self.log), selected_id="parent1")
@@ -278,7 +278,7 @@ class DashboardTest(unittest.TestCase):
     def test_run_with_unknown_parent_id_is_not_dropped(self):
         self.write_events(
             {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "orphan1", "task": "orphan task",
-             "agent": "hermes", "parent_run_id": "does-not-exist", "spawned_by": "subagent"},
+             "agent": "pi", "parent_run_id": "does-not-exist", "spawned_by": "subagent"},
         )
 
         page = render_page(load_runs(self.log))
@@ -286,8 +286,8 @@ class DashboardTest(unittest.TestCase):
 
     def test_status_mix_bar_reflects_counts(self):
         self.write_events(
-            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "a", "task": "a", "agent": "hermes"},
-            {"ts": "2026-10-01T10:01:00+00:00", "event": "start", "run": "b", "task": "b", "agent": "hermes"},
+            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "a", "task": "a", "agent": "pi"},
+            {"ts": "2026-10-01T10:01:00+00:00", "event": "start", "run": "b", "task": "b", "agent": "pi"},
             {"ts": "2026-10-01T10:02:00+00:00", "event": "end", "run": "b", "status": "done", "verified": [], "unverified": []},
         )
 
@@ -303,9 +303,9 @@ class DashboardTest(unittest.TestCase):
 
     def test_parent_detail_shows_accepted_badge_for_confirmed_child(self):
         self.write_events(
-            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "parent1", "task": "parent task", "agent": "hermes"},
+            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "parent1", "task": "parent task", "agent": "pi"},
             {"ts": "2026-10-01T10:01:00+00:00", "event": "start", "run": "child1", "task": "child task",
-             "agent": "hermes", "parent_run_id": "parent1", "spawned_by": "delegate_task"},
+             "agent": "pi", "parent_run_id": "parent1", "spawned_by": "delegate_task"},
             {"ts": "2026-10-01T10:02:00+00:00", "event": "end", "run": "child1", "status": "done", "verified": [], "unverified": []},
             {"ts": "2026-10-01T10:03:00+00:00", "event": "confirm", "run": "parent1", "child_run": "child1",
              "status": "accepted", "reason": "reviewed and correct"},
@@ -319,9 +319,9 @@ class DashboardTest(unittest.TestCase):
 
     def test_parent_detail_shows_rejected_badge_for_rejected_child(self):
         self.write_events(
-            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "parent1", "task": "parent task", "agent": "hermes"},
+            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "parent1", "task": "parent task", "agent": "pi"},
             {"ts": "2026-10-01T10:01:00+00:00", "event": "start", "run": "child1", "task": "child task",
-             "agent": "hermes", "parent_run_id": "parent1", "spawned_by": "delegate_task"},
+             "agent": "pi", "parent_run_id": "parent1", "spawned_by": "delegate_task"},
             {"ts": "2026-10-01T10:02:00+00:00", "event": "end", "run": "child1", "status": "done", "verified": [], "unverified": []},
             {"ts": "2026-10-01T10:03:00+00:00", "event": "confirm", "run": "parent1", "child_run": "child1",
              "status": "rejected", "reason": "missed edge case"},
@@ -334,9 +334,9 @@ class DashboardTest(unittest.TestCase):
 
     def test_child_detail_shows_accepted_banner_when_confirmed(self):
         self.write_events(
-            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "parent1", "task": "parent task", "agent": "hermes"},
+            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "parent1", "task": "parent task", "agent": "pi"},
             {"ts": "2026-10-01T10:01:00+00:00", "event": "start", "run": "child1", "task": "child task",
-             "agent": "hermes", "parent_run_id": "parent1", "spawned_by": "delegate_task"},
+             "agent": "pi", "parent_run_id": "parent1", "spawned_by": "delegate_task"},
             {"ts": "2026-10-01T10:02:00+00:00", "event": "confirm", "run": "parent1", "child_run": "child1",
              "status": "accepted"},
         )
@@ -349,9 +349,9 @@ class DashboardTest(unittest.TestCase):
 
     def test_child_detail_shows_rejected_banner_with_reason_when_rejected(self):
         self.write_events(
-            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "parent1", "task": "parent task", "agent": "hermes"},
+            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "parent1", "task": "parent task", "agent": "pi"},
             {"ts": "2026-10-01T10:01:00+00:00", "event": "start", "run": "child1", "task": "child task",
-             "agent": "hermes", "parent_run_id": "parent1", "spawned_by": "delegate_task"},
+             "agent": "pi", "parent_run_id": "parent1", "spawned_by": "delegate_task"},
             {"ts": "2026-10-01T10:02:00+00:00", "event": "confirm", "run": "parent1", "child_run": "child1",
              "status": "rejected", "reason": "broke the build"},
         )
@@ -364,9 +364,9 @@ class DashboardTest(unittest.TestCase):
 
     def test_child_detail_shows_unverified_banner_when_no_confirmation(self):
         self.write_events(
-            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "parent1", "task": "parent task", "agent": "hermes"},
+            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "parent1", "task": "parent task", "agent": "pi"},
             {"ts": "2026-10-01T10:01:00+00:00", "event": "start", "run": "child1", "task": "child task",
-             "agent": "hermes", "parent_run_id": "parent1", "spawned_by": "delegate_task"},
+             "agent": "pi", "parent_run_id": "parent1", "spawned_by": "delegate_task"},
         )
 
         detail = render_page(load_runs(self.log), selected_id="child1")
@@ -376,9 +376,9 @@ class DashboardTest(unittest.TestCase):
 
     def test_child_detail_defaults_to_unverified_badge_for_unverified_confirmation(self):
         self.write_events(
-            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "parent1", "task": "parent task", "agent": "hermes"},
+            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "parent1", "task": "parent task", "agent": "pi"},
             {"ts": "2026-10-01T10:01:00+00:00", "event": "start", "run": "child1", "task": "child task",
-             "agent": "hermes", "parent_run_id": "parent1", "spawned_by": "delegate_task"},
+             "agent": "pi", "parent_run_id": "parent1", "spawned_by": "delegate_task"},
             {"ts": "2026-10-01T10:02:00+00:00", "event": "confirm", "run": "parent1", "child_run": "child1",
              "status": "unverified"},
         )
@@ -390,7 +390,7 @@ class DashboardTest(unittest.TestCase):
 
     def test_unknown_child_confirmation_is_ignored_in_parent_detail(self):
         self.write_events(
-            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "parent1", "task": "parent task", "agent": "hermes"},
+            {"ts": "2026-10-01T10:00:00+00:00", "event": "start", "run": "parent1", "task": "parent task", "agent": "pi"},
             {"ts": "2026-10-01T10:01:00+00:00", "event": "confirm", "run": "parent1", "child_run": "does-not-exist",
              "status": "accepted"},
         )

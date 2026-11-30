@@ -89,4 +89,4 @@ Each file in `references/playbooks/` gives the trigger, principles, steps, and s
 ## Harness notes
 
 - **Claude Code:** this skill's directory is the "Base directory" shown when it loads. Ask the stop-condition decision with `AskUserQuestion`.
-- **Codex, Hermes, and others:** this skill's directory is the folder this file was read from. Ask the stop-condition decision in the reply, or through the harness's blocking mechanism (for example a Hermes card's `needs_input` block).
+- **Codex, pi, and others:** this skill's directory is the folder this file was read from. Ask the stop-condition decision in the reply, or through the harness's blocking mechanism.

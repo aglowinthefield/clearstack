@@ -60,8 +60,8 @@ Only `pr-caused` dispatches a repair. The classifier fails toward the operator, 
 
 The watcher is a shell process and cannot invoke an agent runtime, so spawning the repair worker is the harness's job. Each harness maps `dispatch_repair` to its own delegation mechanism:
 
-- Hermes: `delegate_task` with the record as context, or a kanban child card assigned to the repair profile.
 - Claude Code: the Task tool with the record as the subagent prompt.
 - Codex: a subagent invocation carrying the record.
+- pi: the pi-subagents `subagent` tool with the record as its task.
 
 The adapter fills `parent_run_id` with the agent's current run-record id and passes it plus `spawned_by` to `record start --parent-run <id> --spawned-by clear-ci`, so the repair run links back to its parent in the run log. A harness with no delegation mechanism handles `dispatch_repair` by fixing inline on the same branch, which the contract allows because the response already forbids opening another pull request.

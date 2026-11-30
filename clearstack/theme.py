@@ -136,6 +136,6 @@ def theme_picker():
       <label>Warning <input type=color data-theme-token="amber"></label>
       <label>Danger <input type=color data-theme-token="coral"></label>
     </fieldset>
-    <p class=theme-hint>Stored only in this browser. The dashboard never writes Hermes or provider settings.</p>
+    <p class=theme-hint>Stored only in this browser. The dashboard never writes harness or provider settings.</p>
   </div>
 </details>"""

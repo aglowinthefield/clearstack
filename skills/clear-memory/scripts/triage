@@ -4,8 +4,7 @@
 Provider-agnostic: input is any JSON array, JSON object with a `results` or
 `memories` list, or JSONL of memory records. Each record needs an id and a
 text field (`memory`, `text` or `content`); `created_at` or `updated_at` is
-optional. File-based memories (one entry per `§`-separated block) convert
-with the `from-markdown` subcommand.
+optional.
 
 Rule ids match the numbered flags in SKILL.md:
   1 event       a one-off event log, not a durable fact
@@ -228,14 +227,6 @@ def cmd_decide(args):
     return 0
 
 
-def cmd_from_markdown(args):
-    raw = Path(args.file).expanduser().read_text()
-    blocks = [b.strip() for b in re.split(r"^\s*§\s*$", raw, flags=re.M) if b.strip()]
-    json.dump([{"id": text_hash(b), "text": b} for b in blocks], sys.stdout, indent=2)
-    print()
-    return 0
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -254,9 +245,6 @@ def main():
     decide.add_argument("--note")
     decide.add_argument("--ledger")
     decide.set_defaults(func=cmd_decide)
-    md = sub.add_parser("from-markdown", help="convert a §-separated memory file to JSON")
-    md.add_argument("file")
-    md.set_defaults(func=cmd_from_markdown)
     args = parser.parse_args()
     return args.func(args)
 

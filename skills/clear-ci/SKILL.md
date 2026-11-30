@@ -35,7 +35,7 @@ Run it in the background with a line-match notification so a real failure interr
 
 ## On each response line
 
-1. `dispatch_repair`: spawn the repair worker through your harness's delegation mechanism (Hermes `delegate_task`, Claude Code Task tool, Codex subagent) with the whole record as its brief. Fill `parent_run_id` with your current run-record id and pass `spawned_by` through to the worker's `record start`. If you are mid-task and the fix is small, you may fix inline on the same branch instead; the response already forbids a second pull request.
+1. `dispatch_repair`: spawn the repair worker through your harness's delegation mechanism (Claude Code Task tool, Codex subagent, pi-subagents) with the whole record as its brief. Fill `parent_run_id` with your current run-record id and pass `spawned_by` through to the worker's `record start`. If you are mid-task and the fix is small, you may fix inline on the same branch instead; the response already forbids a second pull request.
 2. `request_operator_decision`: do not push a guess. Ask the operator what to do and say why the failure looks unrelated (base-red, flaky, runner/infra, or an unrelated workflow), citing the `evidence` field. Keep watching; one ambiguous failure does not stop the loop.
 
 ## Pitfall

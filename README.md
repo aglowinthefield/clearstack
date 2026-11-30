@@ -24,7 +24,7 @@ Pillars of effective software design:
 
 ## Install
 
-ClearStack is a folder of plain [Agent Skills](https://agentskills.io). It works in Claude Code, Codex, Hermes, and any other agent that reads `SKILL.md`.
+ClearStack is a folder of plain [Agent Skills](https://agentskills.io). It works in Claude Code, Codex, pi, and any other agent that reads `SKILL.md`.
 
 ```bash
 npx skills add aglowinthefield/clearstack -g
@@ -95,7 +95,7 @@ The test suite runs it over every Markdown file in this repo.
 
 Exit code 2 blocks, and the reason goes to stdout as JSON and to stderr.
 
-Wire it as a `PreToolUse` hook on the Bash tool in Claude Code (`~/.claude/settings.json`) or Codex (`~/.codex/hooks.json`), or as a `pre_tool_call` hook on the terminal tool in Hermes. The command is `python3 /path/to/skills/clear-voice/scripts/pr-body-guard`.
+Wire it as a `PreToolUse` hook on the Bash tool in Claude Code (`~/.claude/settings.json`) or Codex (`~/.codex/hooks.json`). The command is `python3 /path/to/skills/clear-voice/scripts/pr-body-guard`.
 
 ## Clear CI
 
@@ -140,7 +140,7 @@ Every clear-mode run appends to `~/.local/state/clearstack/runs.jsonl` on your m
 ```json
 {"ts": "2026-09-30T21:00:51+00:00", "event": "end", "run": "cr-20260930-a2bd26", "status": "done",
  "verified": ["record script behaves: unittest 3/3 pass"],
- "unverified": ["clear-mode loads and triggers in a fresh Codex or Hermes session"],
+ "unverified": ["clear-mode loads and triggers in a fresh Codex session"],
  "needs": null, "pr": "https://github.com/aglowinthefield/clearstack/pull/1"}
 ```
 
@@ -162,11 +162,8 @@ This first version shows run status, duration, decision notes, and claims. `scri
 
 - Claude Code: `~/.claude/projects/*/<session>.jsonl`
 - Codex: `~/.codex/sessions/**/<thread>.jsonl`
-- Hermes: `~/.hermes/webui/sessions/<session>.json`
 
 A run with no matching session log shows "not collected" rather than zero. The table and summary bar show per-run and total cost once any run in the log has telemetry. A donut chart breaks tool calls down by name, both per run and aggregated across every run with telemetry.
-
-The `/tokens` route shows a token-spend analytics view computed from `~/.hermes/state.db` on each request. It covers the last 14 days with headline totals, fresh input by model, a daily stacked bar chart, session-size buckets, surface breakdown, top sessions, tool-call volume, and fixed per-turn overhead from the system prompts table. A missing or unreadable state.db renders an empty-state note instead of a traceback.
 
 The dashboard should also preserve the user's original request and pending decisions through long agent output, so the current goal does not get buried. This first version reads run records only and does not capture conversation text.
 
@@ -206,7 +203,7 @@ Run with `--format json` for machine-readable output, or `--days N` to change th
 skills/clear-memory/scripts/triage scan export.jsonl --format summary
 ```
 
-It works with any provider that can export records with an id and text: mem0, file-based memories such as Hermes `MEMORY.md`, or Claude Code's Markdown memory. Decisions go to a local ledger, so a review can stop and resume.
+It works with any provider that can export records with an id and text: mem0 or Claude Code's Markdown memory. Decisions go to a local ledger, so a review can stop and resume.
 
 `scripts/weekly` runs the same scan read-only for a scheduled job and prints the flagged count with a few samples. See [`skills/clear-memory/SKILL.md`](skills/clear-memory/SKILL.md).
 
@@ -219,7 +216,7 @@ It works with any provider that can export records with an id and text: mem0, fi
 | 1c | `clear-ci`: fail-fast CI watcher, `scripts/watch` | merged |
 | 2 | Playbooks: investigate, bug-fix, feature, review, pickup/handoff | merged |
 | 2b | Playbook: ship | merged |
-|| 3 | `clear-stats`: outcomes, claim vs proof, rework, corrections, and cost across Claude Code, Codex, Hermes, and GitHub | in progress; outcome collector merged |
+|| 3 | `clear-stats`: outcomes, claim vs proof, rework, corrections, and cost across Claude Code, Codex, and GitHub | in progress; outcome collector merged |
 | 4 | `clear-reflect`: mine transcripts for repeated corrections and repeated tool-call chains, and propose principles, guards, or scripts | merged |
 | 5 | Local dashboard: read-only view of run records | in progress; telemetry now reads from the harness session log when available |
 | 6 | `clear-memory`: interactive, provider-agnostic review of saved agent memories | merged |

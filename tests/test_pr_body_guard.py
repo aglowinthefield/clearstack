@@ -109,9 +109,6 @@ class PrBodyGuardTest(unittest.TestCase):
         (self.dir / "doc.md").write_text("The guard blocks `$(cat <<` and a bare `EOF` line.\n")
         self.assert_allowed("gh pr edit 12 --body-file doc.md")
 
-    def test_old_humanized_marker_does_not_bypass(self):
-        self.assert_blocked(f"HERMES_HUMANIZED=1 {PR} --body 'We leverage it.'", "rule 5")
-
     def install_title_adapter(self):
         subprocess.run(["git", "init", str(self.dir)], check=True, capture_output=True)
         adapter = self.dir / ".agents/hooks/pr-title.py"

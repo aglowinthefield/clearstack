@@ -24,10 +24,10 @@ Unflagged memories are not proven true. `--all` queues them too, as `keep` sugge
 
 ## Procedure
 
-1. **Export.** Write every memory to one JSON or JSONL file in a scratch directory, never in a repo. `references/providers.md` covers mem0, file-based memories such as Hermes `MEMORY.md`, and any other provider. Done when the file's record count matches the provider's own count.
+1. **Export.** Write every memory to one JSON or JSONL file in a scratch directory, never in a repo. `references/providers.md` covers mem0, Claude Code's Markdown memory, and any other provider. Done when the file's record count matches the provider's own count.
 2. **Scan.** From this skill's directory run `scripts/triage scan <export> --format summary`, then `scripts/triage scan <export> > queue.json`. Tell the operator the totals per flag before asking anything.
 3. **Check before asking.** For each queued memory that makes a checkable claim (a config value, a repo rule, a tool's behavior, a PR or ticket state), check it against the source of truth first: the file, `git`, the tracker, or the config. Put the evidence in the question. Do not ask the operator to remember what a command can tell you.
-4. **Ask in batches.** Use the harness's question tool: `clarify` in Hermes, `AskUserQuestion` in Claude Code, otherwise a numbered list in the reply. For each memory, show its text, flags and evidence, and offer `Keep`, `Delete`, and `Update to: <proposed text>` with the suggested action first. Ask up to four or five memories per call. When the answer is a subset ("which of these to keep"), use a multi-select or a free-text question; never offer a choice like "tell me which" that leaves nowhere to type the answer.
+4. **Ask in batches.** Use the harness's question tool, such as `AskUserQuestion` in Claude Code, otherwise a numbered list in the reply. For each memory, show its text, flags and evidence, and offer `Keep`, `Delete`, and `Update to: <proposed text>` with the suggested action first. Ask up to four or five memories per call. When the answer is a subset ("which of these to keep"), use a multi-select or a free-text question; never offer a choice like "tell me which" that leaves nowhere to type the answer.
 5. **Bulk-confirm the obvious groups.** Flags 1 and 4 are often hundreds of entries. Show a count and five samples and ask once whether to delete the whole group. Any entry the operator pulls out goes back to the one-by-one queue.
 6. **Apply and record.** Apply each answer with the provider's tools right away, then record it: `scripts/triage decide <id> <keep|update|delete|skip> [--text NEW] [--old CURRENT]`. Pass `--old` on keep so an edit to that memory later puts it back in the queue. Never delete or rewrite a memory the operator has not answered for.
 7. **Resume.** The ledger (`$XDG_STATE_HOME/clearstack/memory-review.jsonl`, or `--ledger`) skips decided memories on the next scan. Stop when the operator says so or the queue is empty, and report: reviewed, kept, updated, deleted, still queued.
@@ -43,7 +43,6 @@ An updated memory states one lasting fact in present tense, with no date unless 
 scripts/triage scan export.jsonl --format summary
 scripts/triage scan export.jsonl --limit 20 > queue.json
 scripts/triage decide 637dd4bb update --text "Stacked PRs are allowed."
-scripts/triage from-markdown ~/.hermes/memories/MEMORY.md > memory.json
 ```
 
 Standard-library Python. The script makes no network calls and never changes a provider.
@@ -53,7 +52,7 @@ Standard-library Python. The script makes no network calls and never changes a p
 `scripts/weekly` exports, scans and prints a short report for a no-agent cron job to deliver: the flagged count by flag, a few samples, and a prompt to start a review. It is read-only and never changes a memory.
 
 ```bash
-scripts/weekly --provider mem0 --env-file ~/.hermes/.env --user-id <id>
+scripts/weekly --provider mem0 --env-file .env --user-id <id>
 scripts/weekly --export-cmd "<command that prints JSON or JSONL>"
 ```
 

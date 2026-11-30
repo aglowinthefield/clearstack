@@ -82,14 +82,6 @@ class TriageTest(unittest.TestCase):
         result = run("decide", "vague", "update", "--ledger", self.ledger)
         self.assertEqual(result.returncode, 2)
 
-    def test_from_markdown_splits_section_sign_blocks(self):
-        md = self.tmp / "MEMORY.md"
-        md.write_text("First fact.\n\u00a7\nSecond fact\nspans lines.\n")
-        result = run("from-markdown", str(md))
-        entries = json.loads(result.stdout)
-        self.assertEqual([e["text"] for e in entries], ["First fact.", "Second fact\nspans lines."])
-        self.assertTrue(all(e["id"] for e in entries))
-
 
 class WeeklyTest(unittest.TestCase):
     def setUp(self):

@@ -2,7 +2,7 @@
 """Pre-tool hook: stop a malformed PR body or comment before `gh` posts it.
 
 Reads hook JSON on stdin (`tool_input.command`, optional `cwd`) and exits 2 to block,
-with the reason on stdout as JSON (Hermes) and on stderr (Claude Code, Codex).
+with the reason on stdout as JSON and on stderr.
 
 Repositories can supply .agents/hooks/pr-title.py for title checks.
 See ../references/repository-title-hook.md for the adapter protocol.

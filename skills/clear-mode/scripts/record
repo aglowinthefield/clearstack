@@ -138,113 +138,6 @@ def _codex_telemetry(thread_id):
     }
 
 
-def _hermes_home():
-    return Path(os.environ.get("HERMES_HOME") or (Path.home() / ".hermes"))
-
-
-def _hermes_session_path(session_id):
-    direct = Path.home() / ".hermes" / "webui" / "sessions" / f"{session_id}.json"
-    if direct.is_file():
-        return direct
-    profiles_root = Path.home() / ".hermes" / "profiles"
-    if profiles_root.is_dir():
-        matches = list(profiles_root.glob(f"*/sessions/{session_id}.json"))
-        if matches:
-            return matches[0]
-    return None
-
-
-def _hermes_telemetry_from_state_db(session_id):
-    """Read token, cost, model, and tool-call breakdown from Hermes's state.db.
-
-    This is where the desktop app and CLI actually persist sessions (a
-    ``sessions`` row plus per-tool-call ``messages`` rows), as opposed to the
-    legacy flat session JSON files under webui/profiles, which not every
-    session type writes.
-    """
-    db_path = _hermes_home() / "state.db"
-    if not db_path.is_file():
-        return None
-    import sqlite3
-    try:
-        uri = f"file:{db_path}?mode=ro"
-        conn = sqlite3.connect(uri, uri=True, timeout=5.0)
-        try:
-            conn.execute("PRAGMA busy_timeout = 5000")
-            row = conn.execute(
-                "SELECT model, tool_call_count, input_tokens, output_tokens, "
-                "cache_read_tokens, cache_write_tokens, estimated_cost_usd, actual_cost_usd "
-                "FROM sessions WHERE id = ?",
-                (session_id,),
-            ).fetchone()
-            if row is None:
-                return None
-            model, tool_call_count, input_tokens, output_tokens, cache_read, cache_write, est_cost, act_cost = row
-            tool_breakdown = {}
-            for name, count in conn.execute(
-                "SELECT tool_name, COUNT(*) FROM messages "
-                "WHERE session_id = ? AND tool_name IS NOT NULL GROUP BY tool_name",
-                (session_id,),
-            ):
-                tool_breakdown[name or "unknown"] = count
-        finally:
-            conn.close()
-    except sqlite3.Error:
-        return None
-    cost = act_cost if isinstance(act_cost, (int, float)) and act_cost else est_cost
-    return {
-        "source": "hermes",
-        "model": model,
-        "tokens": {
-            "input": input_tokens or 0,
-            "output": output_tokens or 0,
-            "cache_read": cache_read or 0,
-            "cache_write": cache_write or 0,
-        },
-        "cost_usd": round(cost, 4) if isinstance(cost, (int, float)) else None,
-        "tool_calls": tool_call_count or sum(tool_breakdown.values()),
-        "tool_breakdown": tool_breakdown,
-    }
-
-
-def _hermes_telemetry(session_id):
-    """Read token, cost, model, and tool-call totals for a Hermes session.
-
-    Tries the state.db first (current storage for desktop/CLI sessions), then
-    falls back to the legacy flat session JSON file some older session types
-    still use.
-    """
-    result = _hermes_telemetry_from_state_db(session_id)
-    if result:
-        return result
-    path = _hermes_session_path(session_id)
-    if path is None:
-        return None
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    if "input_tokens" not in data:
-        return None
-    tool_breakdown = {}
-    for call in data.get("tool_calls") or []:
-        name = (call.get("name") if isinstance(call, dict) else None) or "unknown"
-        tool_breakdown[name] = tool_breakdown.get(name, 0) + 1
-    return {
-        "source": "hermes",
-        "model": data.get("model"),
-        "tokens": {
-            "input": data.get("input_tokens", 0),
-            "output": data.get("output_tokens", 0),
-            "cache_read": data.get("cache_read_tokens", 0),
-            "cache_write": data.get("cache_write_tokens", 0),
-        },
-        "cost_usd": data.get("estimated_cost"),
-        "tool_calls": len(data.get("tool_calls") or []),
-        "tool_breakdown": tool_breakdown,
-    }
-
-
 def telemetry():
     """Best-effort token/cost/tool-call totals from the harness's own local log.
 
@@ -264,19 +157,14 @@ def telemetry():
         result = _codex_telemetry(codex_thread)
         if result:
             return result
-    hermes_session = os.environ.get("HERMES_SESSION_ID")
-    if hermes_session:
-        result = _hermes_telemetry(hermes_session)
-        if result:
-            return result
     return None
 
 
 def delta_telemetry(baseline, current):
     """Subtract a start-of-run baseline from the current cumulative totals.
 
-    A harness session (especially Hermes: one session is one whole chat,
-    potentially many ClearStack runs) accumulates tokens/cost/tool-calls for
+    A harness session (one whole chat, potentially many ClearStack runs)
+    accumulates tokens/cost/tool-calls for
     its entire lifetime, not per run. Without this, every run after the
     first in a session would report the same growing cumulative total
     instead of its own share. Falls back to the raw current reading when
@@ -410,7 +298,6 @@ def start(args):
         "session": (
             os.environ.get("CLAUDE_CODE_SESSION_ID")
             or os.environ.get("CODEX_THREAD_ID")
-            or os.environ.get("HERMES_SESSION_ID")
         ),
         "parent_run_id": parent_run,
         "spawned_by": args.spawned_by if parent_run else None,

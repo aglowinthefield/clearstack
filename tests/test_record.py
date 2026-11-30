@@ -102,7 +102,7 @@ class RecordTest(unittest.TestCase):
 
     def test_end_without_a_harness_session_id_has_no_telemetry(self):
         env = {k: v for k, v in self.env.items()
-               if k not in ("CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID", "HERMES_SESSION_ID")}
+               if k not in ("CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID")}
         self.env = env
         run_id = self.run_record("start", "--task", "small fix").stdout.strip()
         self.run_record("end", run_id, "--status", "done")
@@ -179,50 +179,40 @@ class RecordTest(unittest.TestCase):
         self.assertIn("no run", result.stderr)
 
     def test_two_sequential_runs_in_one_session_each_get_their_own_delta(self):
-        import sqlite3
-        db_path = Path(self.state.name) / "state.db"
-        conn = sqlite3.connect(str(db_path))
-        conn.execute("""CREATE TABLE sessions (
-            id TEXT PRIMARY KEY, model TEXT, tool_call_count INTEGER,
-            input_tokens INTEGER, output_tokens INTEGER,
-            cache_read_tokens INTEGER, cache_write_tokens INTEGER,
-            estimated_cost_usd REAL, actual_cost_usd REAL)""")
-        conn.execute("CREATE TABLE messages (session_id TEXT, tool_name TEXT)")
-        conn.execute("INSERT INTO sessions VALUES ('sess-1','claude-sonnet-5',0,0,0,0,0,0,0)")
-        conn.commit()
+        thread_id = "thread-1"
+        sessions = Path(self.state.name) / ".codex" / "sessions" / "2026" / "10" / "01"
+        sessions.mkdir(parents=True)
+        rollout = sessions / f"rollout-2026-10-01T10-00-00-{thread_id}.jsonl"
 
-        def set_cumulative(tool_calls, cost, tool_names):
-            conn.execute("UPDATE sessions SET tool_call_count=?, estimated_cost_usd=?, actual_cost_usd=? WHERE id='sess-1'",
-                         (tool_calls, cost, cost))
-            conn.execute("DELETE FROM messages WHERE session_id='sess-1'")
-            conn.executemany("INSERT INTO messages VALUES ('sess-1', ?)", [(n,) for n in tool_names])
-            conn.commit()
+        def set_cumulative(input_tokens, tool_names):
+            rollout.write_text("\n".join(json.dumps(e) for e in [
+                {"type": "event_msg", "payload": {"type": "token_count",
+                 "info": {"total_token_usage": {"input_tokens": input_tokens, "output_tokens": 0}}}},
+                *({"type": "response_item", "payload": {"type": "function_call", "name": n}} for n in tool_names),
+            ]) + "\n")
 
-        self.env["HERMES_SESSION_ID"] = "sess-1"
-        self.env["HERMES_HOME"] = self.state.name
-        env_no_other = {k: v for k, v in self.env.items()
-                        if k not in ("CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID")}
-        self.env = env_no_other
+        self.env = {k: v for k, v in self.env.items() if k != "CLAUDE_CODE_SESSION_ID"}
+        self.env["HOME"] = self.state.name
+        self.env["CODEX_THREAD_ID"] = thread_id
 
-        set_cumulative(0, 0.0, [])
+        set_cumulative(0, [])
         run_a = self.run_record("start", "--task", "first run").stdout.strip()
-        set_cumulative(5, 1.0, ["terminal"] * 5)
+        set_cumulative(100, ["shell"] * 5)
         self.run_record("end", run_a, "--status", "done")
 
         run_b = self.run_record("start", "--task", "second run").stdout.strip()
-        set_cumulative(9, 1.5, ["terminal"] * 7 + ["patch"] * 2)
+        set_cumulative(150, ["shell"] * 7 + ["apply_patch"] * 2)
         self.run_record("end", run_b, "--status", "done")
-        conn.close()
 
         log = self.log()
         end_a = next(e for e in log if e["run"] == run_a and e["event"] == "end")
         end_b = next(e for e in log if e["run"] == run_b and e["event"] == "end")
 
         self.assertEqual(end_a["telemetry"]["tool_calls"], 5)
-        self.assertEqual(end_a["telemetry"]["cost_usd"], 1.0)
+        self.assertEqual(end_a["telemetry"]["tokens"]["input"], 100)
         self.assertEqual(end_b["telemetry"]["tool_calls"], 4)
-        self.assertEqual(end_b["telemetry"]["cost_usd"], 0.5)
-        self.assertEqual(end_b["telemetry"]["tool_breakdown"], {"terminal": 2, "patch": 2})
+        self.assertEqual(end_b["telemetry"]["tokens"]["input"], 50)
+        self.assertEqual(end_b["telemetry"]["tool_breakdown"], {"shell": 2, "apply_patch": 2})
 
 
 class TelemetryTest(unittest.TestCase):
@@ -254,72 +244,6 @@ class TelemetryTest(unittest.TestCase):
             with patch.object(record_module.Path, "home", return_value=Path(home)):
                 self.assertIsNone(record_module._claude_code_telemetry("no-such-session"))
 
-    def test_hermes_reads_session_file_token_and_tool_call_fields(self):
-        with tempfile.TemporaryDirectory() as home:
-            session_id = "20260101_000000_abcdef"
-            sessions = Path(home) / ".hermes" / "webui" / "sessions"
-            sessions.mkdir(parents=True)
-            (sessions / f"{session_id}.json").write_text(json.dumps({
-                "input_tokens": 100, "output_tokens": 20,
-                "cache_read_tokens": 5, "cache_write_tokens": 3,
-                "estimated_cost": 0.02, "tool_calls": [{"name": "search_files"}, {"name": "search_files"}, {"name": "terminal"}],
-            }))
-            with patch.object(record_module.Path, "home", return_value=Path(home)):
-                result = record_module._hermes_telemetry(session_id)
-            self.assertEqual(result["source"], "hermes")
-            self.assertEqual(result["tool_calls"], 3)
-            self.assertEqual(result["cost_usd"], 0.02)
-            self.assertEqual(result["tool_breakdown"], {"search_files": 2, "terminal": 1})
-
-    def test_hermes_missing_session_file_returns_none(self):
-        with tempfile.TemporaryDirectory() as home:
-            with patch.object(record_module.Path, "home", return_value=Path(home)):
-                self.assertIsNone(record_module._hermes_telemetry("missing"))
-
-    def test_hermes_reads_state_db_model_tokens_and_tool_breakdown(self):
-        import sqlite3
-        with tempfile.TemporaryDirectory() as home:
-            db_path = Path(home) / "state.db"
-            conn = sqlite3.connect(str(db_path))
-            conn.execute("""CREATE TABLE sessions (
-                id TEXT PRIMARY KEY, model TEXT, tool_call_count INTEGER,
-                input_tokens INTEGER, output_tokens INTEGER,
-                cache_read_tokens INTEGER, cache_write_tokens INTEGER,
-                estimated_cost_usd REAL, actual_cost_usd REAL)""")
-            conn.execute("""CREATE TABLE messages (
-                session_id TEXT, tool_name TEXT)""")
-            conn.execute("INSERT INTO sessions VALUES (?,?,?,?,?,?,?,?,?)",
-                         ("sess-1", "claude-sonnet-5", 3, 100, 20, 5, 3, 0.10, 0.12))
-            conn.executemany("INSERT INTO messages VALUES (?,?)", [
-                ("sess-1", "terminal"), ("sess-1", "terminal"), ("sess-1", "read_file"),
-            ])
-            conn.commit()
-            conn.close()
-            with patch.dict(os.environ, {"HERMES_HOME": home}):
-                result = record_module._hermes_telemetry("sess-1")
-            self.assertEqual(result["source"], "hermes")
-            self.assertEqual(result["model"], "claude-sonnet-5")
-            self.assertEqual(result["cost_usd"], 0.12)
-            self.assertEqual(result["tool_calls"], 3)
-            self.assertEqual(result["tool_breakdown"], {"terminal": 2, "read_file": 1})
-
-    def test_hermes_state_db_without_matching_session_falls_back_to_none(self):
-        import sqlite3
-        with tempfile.TemporaryDirectory() as home:
-            db_path = Path(home) / "state.db"
-            conn = sqlite3.connect(str(db_path))
-            conn.execute("""CREATE TABLE sessions (
-                id TEXT PRIMARY KEY, model TEXT, tool_call_count INTEGER,
-                input_tokens INTEGER, output_tokens INTEGER,
-                cache_read_tokens INTEGER, cache_write_tokens INTEGER,
-                estimated_cost_usd REAL, actual_cost_usd REAL)""")
-            conn.execute("CREATE TABLE messages (session_id TEXT, tool_name TEXT)")
-            conn.commit()
-            conn.close()
-            with patch.dict(os.environ, {"HERMES_HOME": home}), \
-                 patch.object(record_module.Path, "home", return_value=Path(home)):
-                self.assertIsNone(record_module._hermes_telemetry("no-such-session"))
-
     def test_codex_reads_token_count_and_function_call_breakdown(self):
         with tempfile.TemporaryDirectory() as home:
             thread_id = "01a095fe-abc"
@@ -348,50 +272,48 @@ class TelemetryTest(unittest.TestCase):
     def test_telemetry_prefers_claude_code_session_when_set(self):
         with patch.dict(os.environ, {"CLAUDE_CODE_SESSION_ID": "s1"}, clear=False), \
              patch.object(record_module, "_claude_code_telemetry", return_value={"source": "claude-code"}) as cc, \
-             patch.object(record_module, "_codex_telemetry") as codex, \
-             patch.object(record_module, "_hermes_telemetry") as hermes:
+             patch.object(record_module, "_codex_telemetry") as codex:
             result = record_module.telemetry()
         self.assertEqual(result, {"source": "claude-code"})
         cc.assert_called_once_with("s1")
         codex.assert_not_called()
-        hermes.assert_not_called()
 
     def test_telemetry_returns_none_without_any_harness_session_id(self):
         env = {k: v for k, v in os.environ.items()
-               if k not in ("CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID", "HERMES_SESSION_ID")}
+               if k not in ("CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID")}
         with patch.dict(os.environ, env, clear=True):
             self.assertIsNone(record_module.telemetry())
 
     def test_delta_subtracts_baseline_from_cumulative_totals(self):
-        baseline = {"source": "hermes", "model": "claude-sonnet-5",
+        baseline = {"source": "claude-code", "model": "claude-sonnet-5",
                     "tokens": {"input": 100, "output": 50, "cache_read": 10, "cache_write": 5},
-                    "cost_usd": 1.0, "tool_calls": 5, "tool_breakdown": {"terminal": 3, "patch": 2}}
-        current = {"source": "hermes", "model": "claude-sonnet-5",
+                    "cost_usd": 1.0, "tool_calls": 5, "tool_breakdown": {"Bash": 3, "Edit": 2}}
+        current = {"source": "claude-code", "model": "claude-sonnet-5",
                    "tokens": {"input": 150, "output": 80, "cache_read": 10, "cache_write": 5},
-                   "cost_usd": 1.5, "tool_calls": 9, "tool_breakdown": {"terminal": 5, "patch": 2, "read_file": 2}}
+                   "cost_usd": 1.5, "tool_calls": 9, "tool_breakdown": {"Bash": 5, "Edit": 2, "Read": 2}}
 
         result = record_module.delta_telemetry(baseline, current)
 
         self.assertEqual(result["tokens"], {"input": 50, "output": 30, "cache_read": 0, "cache_write": 0})
         self.assertEqual(result["cost_usd"], 0.5)
         self.assertEqual(result["tool_calls"], 4)
-        self.assertEqual(result["tool_breakdown"], {"terminal": 2, "read_file": 2})
+        self.assertEqual(result["tool_breakdown"], {"Bash": 2, "Read": 2})
 
     def test_delta_without_baseline_returns_current_unchanged(self):
-        current = {"source": "hermes", "tokens": {"input": 10}, "cost_usd": 0.1, "tool_calls": 1}
+        current = {"source": "claude-code", "tokens": {"input": 10}, "cost_usd": 0.1, "tool_calls": 1}
         self.assertEqual(record_module.delta_telemetry(None, current), current)
 
     def test_delta_with_mismatched_source_returns_current_unchanged(self):
         baseline = {"source": "codex", "tokens": {}, "cost_usd": None, "tool_calls": 0}
-        current = {"source": "hermes", "tokens": {"input": 10}, "cost_usd": 0.1, "tool_calls": 1}
+        current = {"source": "claude-code", "tokens": {"input": 10}, "cost_usd": 0.1, "tool_calls": 1}
         self.assertEqual(record_module.delta_telemetry(baseline, current), current)
 
     def test_delta_with_no_current_returns_none(self):
-        self.assertIsNone(record_module.delta_telemetry({"source": "hermes"}, None))
+        self.assertIsNone(record_module.delta_telemetry({"source": "claude-code"}, None))
 
     def test_delta_clamps_negative_deltas_to_zero(self):
-        baseline = {"source": "hermes", "tokens": {"input": 100}, "cost_usd": 2.0, "tool_calls": 10}
-        current = {"source": "hermes", "tokens": {"input": 50}, "cost_usd": 1.0, "tool_calls": 3}
+        baseline = {"source": "claude-code", "tokens": {"input": 100}, "cost_usd": 2.0, "tool_calls": 10}
+        current = {"source": "claude-code", "tokens": {"input": 50}, "cost_usd": 1.0, "tool_calls": 3}
         result = record_module.delta_telemetry(baseline, current)
         self.assertEqual(result["tokens"]["input"], 0)
         self.assertEqual(result["cost_usd"], 0.0)

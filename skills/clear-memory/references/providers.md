@@ -21,7 +21,7 @@ done
 
 Apply decisions with the harness's mem0 tools (`mem0_update`, `mem0_delete`) when they exist. Otherwise use `PUT` with `{"text": ...}` or `DELETE` on `https://api.mem0.ai/v1/memories/<id>/`.
 
-The Hermes mem0 plugin sends every turn for server-side extraction (`infer=True`), including synthetic user-role messages such as background-process notifications and reactions. That is the usual source of event and request junk. mem0 project-level `custom_instructions` steer what extraction keeps, for every client of the project:
+A mem0 plugin that sends every turn for server-side extraction (`infer=True`), including synthetic user-role messages such as background-process notifications and reactions. That is the usual source of event and request junk. mem0 project-level `custom_instructions` steer what extraction keeps, for every client of the project:
 
 ```bash
 ids=$(curl -s https://api.mem0.ai/v1/ping/ -H "Authorization: Token $MEM0_API_KEY")
@@ -32,16 +32,6 @@ jq -n --rawfile ci templates/extraction-instructions.md '{custom_instructions: $
 ```
 
 Cloud extraction is asynchronous. Read the outcome of a test add from `GET /v1/events/`, which lists each add with the memories it produced, instead of listing memories right after the add.
-
-## File-based memories (Hermes built-in, plain Markdown)
-
-Hermes keeps its built-in memory in `~/.hermes/memories/MEMORY.md` and `USER.md`, one entry per block separated by a line holding `§`. Convert with:
-
-```bash
-scripts/triage from-markdown ~/.hermes/memories/MEMORY.md > memory.json
-```
-
-Ids are content hashes, so an edited entry gets a new id. Apply decisions through the harness's memory tool (Hermes: `memory` with `replace` or `remove`, matching by a unique substring), not by editing the file while a session holds its lock.
 
 ## Claude Code
 
