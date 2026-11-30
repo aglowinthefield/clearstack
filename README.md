@@ -190,20 +190,13 @@ The result model is in [`skills/clear-stats/SKILL.md`](skills/clear-stats/SKILL.
 
 ## Clear reflect
 
-`clear-reflect` mines agent history for repeated waste and proposes guards, never applying them automatically. A weekly cron job runs the mining pass every Monday at 08:00 and delivers the human summary to the operator's chat.
+`clear-reflect` mines pi session history for repeated waste and proposes guards, never applying them automatically.
 
 ```bash
-# Run on demand
 skills/clear-reflect/scripts/mine
-
-# Pause the weekly job
-hermes cron pause clear-reflect
-
-# Resume
-hermes cron resume clear-reflect
 ```
 
-Run with `--format json` for machine-readable output, `--format summary` for the detailed terminal text, or `--format discord` for one compact Discord message.
+Run with `--format json` for machine-readable output, or `--days N` to change the 14-day window.
 
 ## Clear memory
 
