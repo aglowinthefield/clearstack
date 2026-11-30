@@ -45,7 +45,6 @@ npx skills add aglowinthefield/clearstack -g --skill clear-voice
 | `clear-stats` | Judge runs against repo evidence | nothing; reads `clear-mode` records if present |
 | `clear-reflect` | Mine transcripts for repeated waste | nothing |
 | `clear-memory` | Review saved agent memories | nothing |
-| `test-audit` | Audit tests for regression value | nothing |
 
 To have agents apply it without being asked, add this line to a repo's `AGENTS.md` or `CLAUDE.md`, or to your global one:
 
@@ -109,12 +108,6 @@ skills/clear-ci/scripts/watch --repo OWNER/REPO --pr 123
 ```
 
 See [`skills/clear-ci/SKILL.md`](skills/clear-ci/SKILL.md) for the fix-or-ask decision on each failure.
-
-## Test audit
-
-`test-audit` gates new and changed tests on the behavior they protect, the regression they catch, the coverage they do not duplicate, and the production seams they do not require. It also provides an evidence-first audit process for removing low-value tests and their test-only production paths.
-
-See [`skills/test-audit/SKILL.md`](skills/test-audit/SKILL.md) for the authoring gate, junk-pattern checklist, retention bar, and audit workflow.
 
 ## Principles
 
