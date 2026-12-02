@@ -7,6 +7,8 @@ description: Playbook for shipping a PR. Use after opening or updating a pull re
 
 Trigger: a pull request has been opened or updated and needs to reach merge.
 
+If the repo's own instructions say how a PR reaches merge, follow them and use this playbook only for the gaps.
+
 When opening the PR, write the body from clear-voice's [`references/pr-body.md`](../clear-voice/references/pr-body.md).
 
 ## Principles
@@ -47,6 +49,5 @@ When opening the PR, write the body from clear-voice's [`references/pr-body.md`]
 
 ## Harness notes
 
-- **Claude Code:** run `watch` in the background. React to each response line as it prints; use the Task tool for repair delegation.
-- **Codex:** run `watch` in the background. React to each response line; use a subagent invocation for repair delegation.
-- A harness with no delegation mechanism may fix `dispatch_repair` inline on the same branch, since the response already forbids opening another pull request.
+- Run `watch` in the background and react to each response line.
+- Delegate repairs with the harness's subagent tool, such as the Task tool in Claude Code. A harness without one may fix `dispatch_repair` inline on the same branch.
