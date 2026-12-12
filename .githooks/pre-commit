@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 # Run clear-voice checks on staged Markdown files.
+# clear-voice lives in aglowinthefield/skills; point CLEAR_VOICE_DIR at a checkout to override.
+
+check="${CLEAR_VOICE_DIR:-$HOME/.agents/skills/clear-voice}/scripts/voice-check"
 
 staged=$(git diff --cached --name-only --diff-filter=ACM | grep '\.md$' || true)
 
@@ -7,4 +10,9 @@ if [ -z "$staged" ]; then
     exit 0
 fi
 
-exec skills/clear-voice/scripts/voice-check $staged
+if [ ! -x "$check" ]; then
+    echo "pre-commit: clear-voice not found at $check, skipping voice check" >&2
+    exit 0
+fi
+
+exec "$check" $staged

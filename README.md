@@ -33,14 +33,13 @@ npx skills add aglowinthefield/clearstack -g
 Each skill installs on its own. Pick the ones you want with `--skill`:
 
 ```bash
-npx skills add aglowinthefield/clearstack -g --skill clear-voice
+npx skills add aglowinthefield/skills -g --skill clear-voice
 ```
 
 | Skill | What it does | Needs |
 |---|---|---|
-| `clear-voice` | Output style, `voice-check`, `pr-body-guard` | nothing |
-| `clear-mode` | Working mode, principles, run records | `clear-voice`, `ship` |
-| `ship` | Playbook from open PR to merge | `clear-voice`, `clear-ci` |
+| `clear-mode` | Working mode, principles, run records | `ship`; `clear-voice` is optional |
+| `ship` | Playbook from open PR to merge | `clear-ci`; `clear-voice` is optional |
 | `clear-ci` | Fail-fast CI watcher | nothing |
 | `clear-stats` | Judge runs against repo evidence | nothing; reads `clear-mode` records if present |
 | `clear-reflect` | Mine transcripts for repeated waste | nothing |
@@ -74,28 +73,13 @@ When it stops early, it leaves the work committed with a handoff note and names 
 
 ## Clear voice
 
-`clear-voice` is the output style for everything an agent writes: replies, commit messages, PR bodies, handoff notes, and run-record entries. It leads with the answer, keeps length matched to the ask, keeps paragraphs to three sentences, and drops stock AI vocabulary, filler, chatbot phrases, and em dashes.
-
-It follows the Google developer documentation style guide where its own rules are silent. It governs content and density, so an operator-chosen persona still works.
-
-The rules are numbered in [`skills/clear-voice/SKILL.md`](skills/clear-voice/SKILL.md). `scripts/voice-check` flags the ones a script can see, with file, line, and rule id:
+`clear-voice` is the output style ClearStack asks agents to write in. It now lives in [aglowinthefield/skills](https://github.com/aglowinthefield/skills/tree/main/skills/clear-voice), with `voice-check` and `pr-body-guard`. Install it next to the ClearStack skills:
 
 ```bash
-skills/clear-voice/scripts/voice-check PR_BODY.md
+npx skills add aglowinthefield/skills -g --skill clear-voice
 ```
 
-The test suite runs it over every Markdown file in this repo.
-
-`skills/clear-voice/scripts/pr-body-guard` enforces the mechanical part before text reaches GitHub. It is a `PreToolUse` hook for `gh pr create`, `gh pr edit`, `gh pr comment`, and `gh issue comment`, and it blocks:
-
-- a body it cannot read: `--fill`, `--template`, stdin, or a missing file,
-- a body the shell would rewrite: backticks or `$` in `--body` or an unquoted heredoc,
-- shell syntax that leaked into the text,
-- any `voice-check` hit.
-
-Exit code 2 blocks, and the reason goes to stdout as JSON and to stderr.
-
-Wire it as a `PreToolUse` hook on the Bash tool in Claude Code (`~/.claude/settings.json`) or Codex (`~/.codex/hooks.json`). The command is `python3 /path/to/skills/clear-voice/scripts/pr-body-guard`.
+`ship` links to its `references/pr-body.md` as a sibling skill, so install both into the same skills directory.
 
 ## Clear CI
 
@@ -212,7 +196,7 @@ It works with any provider that can export records with an id and text: mem0 or 
 | | Piece | State |
 |---|---|---|
 | 1 | `clear-mode`, principles, `scripts/record` | merged |
-| 1b | `clear-voice` output style and `voice-check` | merged |
+| 1b | `clear-voice` output style and `voice-check` | merged; moved to aglowinthefield/skills |
 | 1c | `clear-ci`: fail-fast CI watcher, `scripts/watch` | merged |
 | 2 | Playbooks: investigate, bug-fix, feature, review, pickup/handoff | merged |
 | 2b | Playbook: ship | merged |
@@ -227,13 +211,12 @@ Link the skills you use from a checkout so edits take effect without reinstallin
 
 ```bash
 git clone https://github.com/aglowinthefield/clearstack ~/code/clearstack
-ln -s ~/code/clearstack/skills/clear-voice ~/.agents/skills/clear-voice
 python3 -m unittest discover -s tests
 ```
 
 Claude Code reads `~/.claude/skills`, so link it there too. Everything is standard-library Python, including the logo: `python3 assets/make_logo.py` redraws `assets/logo.png`.
 
-Enable the pre-commit hook so clear-voice violations are caught before they reach `main`:
+Enable the pre-commit hook so clear-voice violations are caught before they reach `main`. It needs `clear-voice` installed (set `CLEAR_VOICE_DIR` if it is not in `~/.agents/skills/clear-voice`) and skips the check with a notice when it is missing:
 
 ```bash
 git config core.hooksPath .githooks
