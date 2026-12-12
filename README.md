@@ -8,6 +8,9 @@
 
 ---
 
+> [!NOTE]
+> ClearStack is archived and no longer maintained. Its output style, `clear-voice`, lives on in [aglowinthefield/skills](https://github.com/aglowinthefield/skills/tree/main/skills/clear-voice), and its principles were folded into that repo's [PHILOSOPHY.md](https://github.com/aglowinthefield/skills/blob/main/philosophy/PHILOSOPHY.md).
+
 Agents write code faster than anyone can read it, so code is no longer the scarce part. What matters is whether you can see what is going on: inside an agent's run, and in the software it leaves behind. ClearStack is a set of agent skills built on six pillars.
 
 New pillars, for working with agents:
