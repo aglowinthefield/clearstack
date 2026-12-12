@@ -374,7 +374,7 @@ def _recent_events(runs, limit=12):
 def _activity_feed(runs):
     events = _recent_events(runs)
     if not events:
-        return "<p class=empty>No activity yet. Start a run with clear-mode to see it here.</p>"
+        return "<p class=empty>No activity yet. Runs appear here once ship records one.</p>"
     items = "".join(f"""<li class="activity-item kind-{escape(e['kind'])}">
       <span class=activity-dot></span>
       <div><span class=activity-label>{escape(e['label'])}</span>
@@ -424,7 +424,7 @@ def render_page(runs, selected_id=None, error=None, bind_host="127.0.0.1"):
         table = """<div class=table-wrap><table><thead><tr><th>Task</th><th>Agent</th><th>Started</th><th>Duration</th><th>Status</th><th>Cost</th></tr></thead>
         <tbody>""" + "".join(rows) + "</tbody></table></div>"
     else:
-        table = "<p class=empty>No runs recorded yet. Start a task with clear-mode to add one.</p>"
+        table = "<p class=empty>No runs recorded yet. Ship a PR with the ship skill to add one.</p>"
 
     error_html = f"<p class=error>{escape(error)}</p>" if error else ""
     detail_html = _detail(selected, runs_by_id, confirmations) if selected else ""

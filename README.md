@@ -38,38 +38,11 @@ npx skills add aglowinthefield/skills -g --skill clear-voice
 
 | Skill | What it does | Needs |
 |---|---|---|
-| `clear-mode` | Working mode, principles, run records | `ship`; `clear-voice` is optional |
-| `ship` | Playbook from open PR to merge | `clear-ci`; `clear-voice` is optional |
+| `ship` | Playbook from open PR to merge, with run records | `clear-ci`; `clear-voice` is optional |
 | `clear-ci` | Fail-fast CI watcher | nothing |
-| `clear-stats` | Judge runs against repo evidence | nothing; reads `clear-mode` records if present |
+| `clear-stats` | Judge runs against repo evidence | nothing; reads `ship` run records if present |
 | `clear-reflect` | Mine transcripts for repeated waste | nothing |
 | `clear-memory` | Review saved agent memories | nothing |
-
-To have agents apply it without being asked, add this line to a repo's `AGENTS.md` or `CLAUDE.md`, or to your global one:
-
-```markdown
-Apply the `clear-mode` skill to every non-trivial engineering task, and write all output in the `clear-voice` style. Repo instructions still win where they are stricter.
-```
-
-## How it works
-
-`clear-mode` is the entry point. On every non-trivial task the agent:
-
-1. Opens a run record with `scripts/record start`.
-2. Reads the principles that apply to the task.
-3. Works to done without checking in, logging each non-obvious decision to the record.
-4. Closes the record, listing each claim as verified (with its evidence) or unverified.
-5. Replies with each state kept separate: changed locally, committed, pushed, merged, verified, approved.
-
-The agent stops and hands back only when:
-
-- the next step is irreversible or outward-facing and nobody has granted it,
-- a product or preference call remains that no experiment can settle,
-- two fixes that share one premise have failed the same check,
-- it lacks access it needs, or
-- the work is done and proven.
-
-When it stops early, it leaves the work committed with a handoff note and names the single decision it needs. Your repo's own rules win wherever they are stricter than ClearStack's.
 
 ## Clear voice
 
@@ -93,38 +66,14 @@ skills/clear-ci/scripts/watch --repo OWNER/REPO --pr 123
 
 See [`skills/clear-ci/SKILL.md`](skills/clear-ci/SKILL.md) for the fix-or-ask decision on each failure.
 
-## Principles
-
-Each principle is one short file in [`skills/clear-mode/references/principles/`](skills/clear-mode/references/principles/) giving the rule, when it applies, the decision it changes, and a counter-example.
-
-| Pillar | Principles |
-|---|---|
-| Context | [leave-context-behind](skills/clear-mode/references/principles/leave-context-behind.md), [load-context-deliberately](skills/clear-mode/references/principles/load-context-deliberately.md) |
-| Observation | [separate-the-states](skills/clear-mode/references/principles/separate-the-states.md), [claims-carry-evidence](skills/clear-mode/references/principles/claims-carry-evidence.md), [record-dont-grade](skills/clear-mode/references/principles/record-dont-grade.md), [prove-on-the-real-artifact](skills/clear-mode/references/principles/prove-on-the-real-artifact.md), [ship-what-you-verified](skills/clear-mode/references/principles/ship-what-you-verified.md) |
-| Comprehension | [model-the-domain](skills/clear-mode/references/principles/model-the-domain.md), [test-behavior](skills/clear-mode/references/principles/test-behavior.md), [minimize-reader-load](skills/clear-mode/references/principles/minimize-reader-load.md) |
-| Maintenance | [less-code](skills/clear-mode/references/principles/less-code.md), [guards-over-reminders](skills/clear-mode/references/principles/guards-over-reminders.md), [budget-the-context](skills/clear-mode/references/principles/budget-the-context.md) |
-| Repairability | [fix-at-the-right-layer](skills/clear-mode/references/principles/fix-at-the-right-layer.md), [fail-loudly-and-locally](skills/clear-mode/references/principles/fail-loudly-and-locally.md), [prefer-reversible-changes](skills/clear-mode/references/principles/prefer-reversible-changes.md) |
-| Mutability | [experiment-before-asking](skills/clear-mode/references/principles/experiment-before-asking.md), [parallelize-independent-work](skills/clear-mode/references/principles/parallelize-independent-work.md) |
-
-## Playbooks
-
-Each playbook in [`skills/clear-mode/references/playbooks/`](skills/clear-mode/references/playbooks/) gives the trigger, principles, steps, and stop conditions for a common task shape. Pick one when you start a run.
-
-- **Investigate:** [investigate.md](skills/clear-mode/references/playbooks/investigate.md)
-- **Bug-fix:** [bug-fix.md](skills/clear-mode/references/playbooks/bug-fix.md)
-- **Feature:** [feature.md](skills/clear-mode/references/playbooks/feature.md)
-- **Review:** [review.md](skills/clear-mode/references/playbooks/review.md)
-- **Ship:** [ship.md](skills/ship/SKILL.md)
-- **Pickup/handoff:** [pickup-handoff.md](skills/clear-mode/references/playbooks/pickup-handoff.md)
-
 ## Run records
 
-Every clear-mode run appends to `~/.local/state/clearstack/runs.jsonl` on your machine. The log never leaves it. A record holds the task, the harness and session, the git state at start and end, the decision trail, and the claims:
+Every `ship` run appends to `~/.local/state/clearstack/runs.jsonl` on your machine. The log never leaves it. A record holds the task, the harness and session, the git state at start and end, the decision trail, and the claims:
 
 ```json
 {"ts": "2026-09-30T21:00:51+00:00", "event": "end", "run": "cr-20260930-a2bd26", "status": "done",
  "verified": ["record script behaves: unittest 3/3 pass"],
- "unverified": ["clear-mode loads and triggers in a fresh Codex session"],
+ "unverified": ["ship loads and triggers in a fresh Codex session"],
  "needs": null, "pr": "https://github.com/aglowinthefield/clearstack/pull/1"}
 ```
 
@@ -195,12 +144,11 @@ It works with any provider that can export records with an id and text: mem0 or 
 
 | | Piece | State |
 |---|---|---|
-| 1 | `clear-mode`, principles, `scripts/record` | merged |
+| 1 | `scripts/record`, now part of `ship` | merged; `clear-mode` and its principles removed |
 | 1b | `clear-voice` output style and `voice-check` | merged; moved to aglowinthefield/skills |
 | 1c | `clear-ci`: fail-fast CI watcher, `scripts/watch` | merged |
-| 2 | Playbooks: investigate, bug-fix, feature, review, pickup/handoff | merged |
 | 2b | Playbook: ship | merged |
-|| 3 | `clear-stats`: outcomes, claim vs proof, rework, corrections, and cost across Claude Code, Codex, and GitHub | in progress; outcome collector merged |
+| 3 | `clear-stats`: outcomes, claim vs proof, rework, corrections, and cost across Claude Code, Codex, and GitHub | in progress; outcome collector merged |
 | 4 | `clear-reflect`: mine transcripts for repeated corrections and repeated tool-call chains, and propose principles, guards, or scripts | merged |
 | 5 | Local dashboard: read-only view of run records | in progress; telemetry now reads from the harness session log when available |
 | 6 | `clear-memory`: interactive, provider-agnostic review of saved agent memories | merged |

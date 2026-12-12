@@ -11,30 +11,22 @@ If the repo's own instructions say how a PR reaches merge, follow them and use t
 
 When opening the PR, write the body from clear-voice's [`references/pr-body.md`](../clear-voice/references/pr-body.md).
 
-## Principles
-
-- `ship-what-you-verified`
-- `prove-on-the-real-artifact`
-- `separate-the-states`
-- `claims-carry-evidence`
-- `fail-loudly-and-locally`
-
 ## Steps
 
-1. Open a run record with `--playbook ship`.
+1. Open a run record with `scripts/record start --playbook ship`.
 2. Verify the PR is open and record its state:
    ```bash
    scripts/ship check --repo OWNER/REPO --pr N
    ```
-   Record the PR URL, head SHA, and branch with `record note`.
+   Record the PR URL, head SHA, and branch with `scripts/record note`.
 3. Start CI watching:
    ```bash
    ../clear-ci/scripts/watch --repo OWNER/REPO --pr N
    ```
 4. For each response line from the watcher:
-   - `dispatch_repair`: spawn one isolated repair subagent with the whole record as its brief. Record the failure with `record note` and update focus with `record focus`. The repair worker commits and pushes to the PR branch and never opens another pull request.
-   - `request_operator_decision`: record the evidence with `record note`, ask the operator for one decision, and keep watching.
-5. Update `record focus` as the run state shifts: `watching`, `repairing`, `waiting-for-operator`, `verifying`.
+   - `dispatch_repair`: spawn one isolated repair subagent with the whole record as its brief. Record the failure with `scripts/record note` and update focus with `scripts/record focus`. The repair worker commits and pushes to the PR branch and never opens another pull request.
+   - `request_operator_decision`: record the evidence with `scripts/record note`, ask the operator for one decision, and keep watching.
+5. Update `scripts/record focus` as the run state shifts: `watching`, `repairing`, `waiting-for-operator`, `verifying`.
 6. When CI reaches a terminal state for the current head:
    - If green, treat it as evidence, not a substitute for review. Read the diff and check the intended artifact.
    - If red with unresolved failures, record each one and stop.

@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT))
 
 from clearstack.dashboard import load_runs, render_page  # noqa: E402
 
-RECORD = ROOT / "skills" / "clear-mode" / "scripts" / "record"
+RECORD = ROOT / "skills" / "ship" / "scripts" / "record"
 SCRIPTS = sorted((ROOT / "skills").glob("*/scripts/*"))
 SCRIPTS = [p for p in SCRIPTS if p.is_file()]
 
